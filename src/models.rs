@@ -228,3 +228,136 @@ pub struct LinearFitResult {
     pub r_squared: f32,
     pub nb_data: i32,
 }
+
+// Models for SVI
+
+pub struct ManualAdam {
+    m: Vec<f64>,
+    v: Vec<f64>,
+    lr: f64,
+    beta1: f64,
+    beta2: f64,
+    eps: f64,
+    t: usize,
+}
+
+impl ManualAdam {
+    pub fn new(n_params: usize, lr: f64) -> Self {
+        Self {
+            m: vec![0.0; n_params],
+            v: vec![0.0; n_params],
+            lr,
+            beta1: 0.9,
+            beta2: 0.999,
+            eps: 1e-8,
+            t: 0,
+        }
+    }
+
+    pub fn step(&mut self, params: &mut [f64], grads: &[f64]) {
+        self.t += 1;
+        let bc1 = 1.0 - self.beta1.powi(self.t as i32);
+        let bc2 = 1.0 - self.beta2.powi(self.t as i32);
+        for i in 0..params.len() {
+            let g = grads[i];
+            if !g.is_finite() {
+                continue;
+            }
+            self.m[i] = self.beta1 * self.m[i] + (1.0 - self.beta1) * g;
+            self.v[i] = self.beta2 * self.v[i] + (1.0 - self.beta2) * g * g;
+            let m_hat = self.m[i] / bc1;
+            let v_hat = self.v[i] / bc2;
+            params[i] -= self.lr * m_hat / (v_hat.sqrt() + self.eps);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Model definitions
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SviModel {
+    Bazin,
+    Villar,
+    MetzgerKN,
+    Tde,
+    Arnett,
+    Magnetar,
+    ShockCooling,
+    Afterglow,
+}
+
+impl SviModel {
+    pub fn n_params(self) -> usize {
+        match self {
+            SviModel::Bazin => 6,         // log_a, b, t0, log_tau_rise, log_tau_fall, log_sigma_extra
+            SviModel::Villar => 7,        // log_a, beta, log_gamma, t0, log_tau_rise, log_tau_fall, log_sigma_extra
+            SviModel::MetzgerKN => 5,     // log10_mej, log10_vej, log10_kappa_r, t0, log_sigma_extra
+            SviModel::Tde => 7,           // log_a, b, t0, log_tau_rise, log_tau_fall, alpha, log_sigma_extra
+            SviModel::Arnett => 5,        // log_a, t0, log_tau_m, logit_f, log_sigma_extra
+            SviModel::Magnetar => 5,      // log_a, t0, log_tau_sd, log_tau_diff, log_sigma_extra
+            SviModel::ShockCooling => 5,  // log_a, t0, n, log_tau_tr, log_sigma_extra
+            SviModel::Afterglow => 6,    // log_a, t0, log_t_b, alpha1, alpha2, log_sigma_extra
+        }
+    }
+
+    /// Index of log_sigma_extra in the parameter vector for this model.
+    pub fn sigma_extra_idx(self) -> usize {
+        match self {
+            SviModel::Bazin => 5,
+            SviModel::Villar => 6,
+            SviModel::MetzgerKN => 4,
+            SviModel::Tde => 6,
+            SviModel::Arnett => 4,
+            SviModel::Magnetar => 4,
+            SviModel::ShockCooling => 4,
+            SviModel::Afterglow => 5,
+        }
+    }
+
+    pub fn param_names(self) -> Vec<&'static str> {
+        match self {
+            SviModel::Bazin => vec!["log_a", "b", "t0", "log_tau_rise", "log_tau_fall", "log_sigma_extra"],
+            SviModel::Villar => vec!["log_a", "beta", "log_gamma", "t0", "log_tau_rise", "log_tau_fall", "log_sigma_extra"],
+            SviModel::MetzgerKN => vec!["log10_mej", "log10_vej", "log10_kappa_r", "t0", "log_sigma_extra"],
+            SviModel::Tde => vec!["log_a", "b", "t0", "log_tau_rise", "log_tau_fall", "alpha", "log_sigma_extra"],
+            SviModel::Arnett => vec!["log_a", "t0", "log_tau_m", "logit_f", "log_sigma_extra"],
+            SviModel::Magnetar => vec!["log_a", "t0", "log_tau_sd", "log_tau_diff", "log_sigma_extra"],
+            SviModel::ShockCooling => vec!["log_a", "t0", "n", "log_tau_tr", "log_sigma_extra"],
+            SviModel::Afterglow => vec!["log_a", "t0", "log_t_b", "alpha1", "alpha2", "log_sigma_extra"],
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            SviModel::Bazin => "Bazin",
+            SviModel::Villar => "Villar",
+            SviModel::MetzgerKN => "MetzgerKN",
+            SviModel::Tde => "Tde",
+            SviModel::Arnett => "Arnett",
+            SviModel::Magnetar => "Magnetar",
+            SviModel::ShockCooling => "ShockCooling",
+            SviModel::Afterglow => "Afterglow",
+        }
+    }
+
+    /// Index of t0 in the parameter vector for this model.
+    pub fn t0_idx(self) -> usize {
+        match self {
+            SviModel::Bazin => 2,        // log_a, b, t0, ...
+            SviModel::Villar => 3,       // log_a, beta, log_gamma, t0, ...
+            SviModel::MetzgerKN => 3,    // log10_mej, log10_vej, log10_kappa_r, t0, ...
+            SviModel::Tde => 2,          // log_a, b, t0, ...
+            SviModel::Arnett => 1,       // log_a, t0, ...
+            SviModel::Magnetar => 1,     // log_a, t0, ...
+            SviModel::ShockCooling => 1, // log_a, t0, ...
+            SviModel::Afterglow => 1,    // log_a, t0, ...
+        }
+    }
+
+    /// Whether this model requires batch (whole-lightcurve) evaluation.
+    pub fn is_sequential(self) -> bool {
+        matches!(self, SviModel::MetzgerKN)
+    }
+}
