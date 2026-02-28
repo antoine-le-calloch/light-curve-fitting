@@ -1,5 +1,5 @@
 use crate::lightcurves::{analyze_photometry, prepare_photometry};
-use crate::models::{AllBandsProperties, PerBandProperties, PhotometryMag, ZtfCandidate};
+use lightcurve_fiting::lightcurve_common::{AllBandsProperties, PerBandProperties, PhotometryMag, ZtfCandidate};
 
 /// ZTF alert structure used to deserialize alerts
 /// from the database, used by the enrichment worker

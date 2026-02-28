@@ -9,6 +9,8 @@ perf.data
 perf.data.old
 *.png
 *.csv
+*.json
+*.data
 nonparametric_plots
 lightcurve_fitting.egg-info
 svi_plots/

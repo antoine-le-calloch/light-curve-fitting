@@ -31,6 +31,8 @@ scirs2-autograd = "0.1.5"
 sklears-gaussian-process = "0.1.0-beta.1"
 sklears-core = "0.1.0-beta.1"
 sklears-multiclass = "0.1.0-beta.1"
+nalgebra = "0.34.1"
+wide = "1.1.1"
 
 [[bin]]
 name = "fit_villar_nelder_mead"
