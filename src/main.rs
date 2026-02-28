@@ -1,6 +1,6 @@
 use std::fs::File;
 use serde_json::from_reader;
-use crate::models::{PerBandProperties, AllBandsProperties};
+use lightcurve_fiting::lightcurve_common::{PerBandProperties, AllBandsProperties};
 use crate::ztf_enrichment::{get_alert_properties, ZtfAlertForEnrichment};
 
 mod ztf_enrichment;

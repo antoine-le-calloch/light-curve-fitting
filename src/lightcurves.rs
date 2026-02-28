@@ -1,4 +1,4 @@
-use crate::models::{AllBandsProperties, Band, BandProperties, BandRateProperties, LinearFitResult, PerBandProperties, PhotometryMag};
+use lightcurve_fiting::lightcurve_common::{AllBandsProperties, Band, BandProperties, BandRateProperties, LinearFitResult, PerBandProperties, PhotometryMag};
 
 pub fn prepare_photometry(photometry: &mut Vec<PhotometryMag>) {
     // sort by time
