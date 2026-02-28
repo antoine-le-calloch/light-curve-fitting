@@ -658,7 +658,7 @@ fn compute_decay_rate(times: &[f64], mags: &[f64]) -> f64 {
 }
 
 //Sort lightcurve by times so we can avoid branching logic in loops in cost function
-fn read_lightcurve(path: &str) -> Result<HashMap<String, (Vec<f64>, Vec<f64>, Vec<f64>)>, Box<dyn std::error::Error + Send + Sync>> {
+fn read_lightcurve(path: &str) -> Result<HashMap<String, (Vec<f64>, Vec<f64>, Vec<f64>)>, Box<dyn std::error::Error>> {
     let bands = read_ztf_lightcurve(path, false)?;
     let result = bands
         .into_iter()
@@ -975,7 +975,7 @@ fn fit_band(data: &BandFitData, data_vec: &VectorizedBandData, times_pred: &[f64
     (mags, mags_upper, mags_lower, chi2_best, format!("{:?}", variant), param_summary, params.as_slice().to_vec(), timescale_params)
 }
 
-fn process_file(input_path: &str, output_dir: &Path) -> Result<(f64, Vec<VillarTimescaleParams>), Box<dyn std::error::Error + Send + Sync>> {
+fn process_file(input_path: &str, output_dir: &Path) -> Result<(f64, Vec<VillarTimescaleParams>), Box<dyn std::error::Error>> {
     let object_name = input_path
         .split('/')
         .last()
@@ -1269,7 +1269,7 @@ fn process_file(input_path: &str, output_dir: &Path) -> Result<(f64, Vec<VillarT
     Ok((total_fit_time, timescale_params_all))
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
     let mut targets: Vec<String> = Vec::new();
     if args.len() >= 2 {
@@ -1303,7 +1303,10 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let clock_start = Instant::now();
     let mut all_params: Vec<VillarTimescaleParams> = Vec::new();
     
-    let parallel_results: Vec<_> = targets.par_iter().map(|t| {(t, process_file(t, output_dir))}).collect();
+    let parallel_results: Vec<_> = targets.par_iter().map(|t| {
+        (t, process_file(t, output_dir).map_err(|e| e.to_string()))
+    }).collect();
+
     let clock_duration = clock_start.elapsed().as_secs_f64();
 
     for (t, result) in parallel_results {

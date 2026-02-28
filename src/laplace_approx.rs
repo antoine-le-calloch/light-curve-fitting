@@ -64,7 +64,7 @@ pub fn param_lbfgs_refine(
     let mut best_x = x.clone();
     let mut best_fx = fx;
 
-    for iter in 0..MAX_ITER {
+    for _iter in 0..MAX_ITER {
         if norm(&gx) < GTOL {
             break;
         }
@@ -154,18 +154,7 @@ pub fn param_lbfgs_refine(
         x = x_new;
         fx = nll(&x);
         gx = gx_new;
-
-        if iter % 20 == 0 {
-            println!("    polish [{:>3}]: NLL={:.6}  |g|={:.2e}", iter, fx, norm(&gx));
-        }
     }
-
-    println!(
-        "    polish done: NLL {:.6} -> {:.6}  (Δ={:.2e})",
-        f0_orig,
-        best_fx,
-        best_fx - f0_orig
-    );
 
     if best_fx < f0_orig && best_fx.is_finite() {
         (best_x, best_fx)
@@ -267,10 +256,6 @@ pub fn laplace_stds(
         }
     }
 
-    println!("  Hessian diag:");
-    for i in 0..n {
-        println!("    {}={:.3e}", model.param_names()[i], hessian[i][i]);
-    }
 
     let mut final_stds = vec![f64::NAN; n];
 
@@ -279,14 +264,9 @@ pub fn laplace_stds(
             let var = cov[i][i];
             if var > 0.0 {
                 final_stds[i] = var.sqrt();
-            } else {
-                println!("  ⚠️ non-positive var for {} ({:.3e})", model.param_names()[i], var);
             }
         }
-    } else {
-        println!("  ⚠️ invert_symmetric_pd returned None");
     }
-
     final_stds
 }
 
